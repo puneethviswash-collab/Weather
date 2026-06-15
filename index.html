@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aether Weather</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <!-- Leaflet map -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" defer></script>
+</head>
+<body>
+
+  <!-- Animated Background -->
+  <div class="bg-scene" id="bgScene">
+    <div class="bg-gradient" id="bgGradient"></div>
+    <canvas class="bg-canvas" id="bgCanvas"></canvas>
+    <div class="particles" id="particles"></div>
+  </div>
+
+  <!-- App Shell -->
+  <div class="app-shell">
+
+    <!-- Top Bar -->
+    <header class="top-bar glass">
+      <div class="logo">
+        <span class="logo-icon">🌤</span>
+        <span class="logo-text">Aether</span>
+      </div>
+      <div class="top-actions">
+        <button class="icon-btn" id="mapToggleBtn" title="Toggle Map" aria-label="Toggle interactive map">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/>
+            <line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/>
+          </svg>
+        </button>
+        <button class="icon-btn" id="langBtn" title="Language" aria-label="Change language">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10"/>
+            <path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+          </svg>
+        </button>
+        <button class="icon-btn unit-toggle" id="unitToggle" title="Toggle units" aria-label="Toggle Celsius/Fahrenheit">°C</button>
+        <button class="icon-btn" id="themeToggle" title="Toggle theme" aria-label="Toggle dark/light mode">
+          <svg class="sun-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="5"/>
+            <line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+            <line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/>
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+          </svg>
+          <svg class="moon-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Search Section -->
+    <section class="search-section">
+      <div class="search-wrapper">
+        <div class="search-bar glass" id="searchBar">
+          <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/>
+          </svg>
+          <input type="text" id="searchInput" placeholder="Search any city worldwide…" autocomplete="off" aria-label="Search city" />
+          <button class="clear-btn" id="clearBtn" aria-label="Clear search" hidden>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+            </svg>
+          </button>
+        </div>
+        <button class="loc-btn glass" id="locBtn" title="Use current location" aria-label="Use current location">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
+            <circle cx="12" cy="10" r="3"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Suggestions dropdown -->
+      <div class="suggestions glass" id="suggestions" hidden></div>
+
+      <!-- Recent / Favorites chips -->
+      <div class="quick-chips" id="quickChips"></div>
+    </section>
+
+    <!-- ══ INTERACTIVE MAP ══════════════════════════════════════ -->
+    <div class="map-panel glass" id="mapPanel" hidden>
+      <div class="map-header">
+        <span class="map-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16">
+            <polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/>
+            <line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/>
+          </svg>
+          Click anywhere to get weather
+        </span>
+        <div class="map-layer-btns">
+          <button class="map-layer-btn active" data-layer="standard">Standard</button>
+          <button class="map-layer-btn" data-layer="satellite">Satellite</button>
+          <button class="map-layer-btn" data-layer="dark">Dark</button>
+        </div>
+      </div>
+      <div id="leafletMap"></div>
+      <!-- Map weather popup -->
+      <div class="map-popup glass" id="mapPopup" hidden>
+        <button class="map-popup-close" id="mapPopupClose">×</button>
+        <div class="map-popup-inner">
+          <img id="mapPopupIcon" src="" alt="" />
+          <div class="map-popup-info">
+            <strong id="mapPopupCity">—</strong>
+            <span id="mapPopupTemp">—</span>
+            <span id="mapPopupDesc">—</span>
+          </div>
+        </div>
+        <button class="pill-btn map-popup-load" id="mapPopupLoad">Load full weather ↓</button>
+      </div>
+    </div>
+
+    <!-- Loading -->
+    <div class="loader-wrap" id="loaderWrap" hidden>
+      <div class="loader">
+        <div class="loader-ring"></div>
+        <div class="loader-ring"></div>
+        <div class="loader-ring"></div>
+      </div>
+      <p id="loaderMsg">Fetching weather…</p>
+    </div>
+
+    <!-- Error -->
+    <div class="error-card glass" id="errorCard" hidden>
+      <span class="error-icon">⚠️</span>
+      <p id="errorMsg">City not found.</p>
+      <div class="error-actions">
+        <button class="pill-btn" id="errorDismiss">Dismiss</button>
+        <button class="pill-btn pill-btn-outline" id="errorRetry" hidden>Try again</button>
+      </div>
+    </div>
+
+    <!-- Main Weather Content -->
+    <main class="weather-content" id="weatherContent" hidden>
+
+      <!-- Current Weather Hero -->
+      <section class="current-hero glass" id="currentHero">
+        <div class="hero-top">
+          <div class="location-info">
+            <h1 class="city-name" id="cityName">—</h1>
+            <p class="date-time" id="dateTime">—</p>
+          </div>
+          <button class="icon-btn fav-btn" id="favBtn" title="Save to favorites" aria-label="Toggle favorite">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+            </svg>
+          </button>
+        </div>
+        <div class="hero-main">
+          <div class="weather-icon-wrap">
+            <div class="weather-anim" id="weatherAnim"></div>
+            <img class="weather-icon-img" id="weatherIcon" src="" alt="Weather icon" />
+          </div>
+          <div class="temp-block">
+            <span class="temperature" id="temperature">—</span>
+            <div class="temp-meta">
+              <p class="description" id="description">—</p>
+              <p class="feels-like" id="feelsLike">Feels like —</p>
+              <p class="temp-range" id="tempRange">H: — / L: —</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Detail Cards -->
+      <section class="detail-grid" id="detailGrid">
+        <div class="detail-card glass"><div class="detail-icon">💧</div><div class="detail-info"><span class="detail-label">Humidity</span><span class="detail-value" id="humidity">—</span></div><div class="detail-bar"><div class="detail-bar-fill" id="humidityBar"></div></div></div>
+        <div class="detail-card glass"><div class="detail-icon">💨</div><div class="detail-info"><span class="detail-label">Wind</span><span class="detail-value" id="windSpeed">—</span></div><div class="wind-arrow" id="windArrow">↑</div></div>
+        <div class="detail-card glass"><div class="detail-icon">🌡</div><div class="detail-info"><span class="detail-label">Pressure</span><span class="detail-value" id="pressure">—</span></div></div>
+        <div class="detail-card glass"><div class="detail-icon">👁</div><div class="detail-info"><span class="detail-label">Visibility</span><span class="detail-value" id="visibility">—</span></div></div>
+        <div class="detail-card glass"><div class="detail-icon">🌅</div><div class="detail-info"><span class="detail-label">Sunrise</span><span class="detail-value" id="sunrise">—</span></div></div>
+        <div class="detail-card glass"><div class="detail-icon">🌇</div><div class="detail-info"><span class="detail-label">Sunset</span><span class="detail-value" id="sunset">—</span></div></div>
+        <div class="detail-card glass"><div class="detail-icon">☀️</div><div class="detail-info"><span class="detail-label">UV Index</span><span class="detail-value" id="uvIndex">—</span></div></div>
+        <div class="detail-card glass"><div class="detail-icon">☁️</div><div class="detail-info"><span class="detail-label">Cloud Cover</span><span class="detail-value" id="cloudCover">—</span></div></div>
+        <div class="detail-card glass"><div class="detail-icon">🌧</div><div class="detail-info"><span class="detail-label">Rain Chance</span><span class="detail-value" id="rainChance">—</span></div></div>
+        <div class="detail-card glass"><div class="detail-icon" id="moonIcon">🌕</div><div class="detail-info"><span class="detail-label">Moon Phase</span><span class="detail-value" id="moonPhase">—</span></div></div>
+        <div class="detail-card glass aqi-card"><div class="detail-icon">🍃</div><div class="detail-info"><span class="detail-label">Air Quality</span><span class="detail-value" id="aqiValue">—</span></div><div class="aqi-badge" id="aqiBadge"></div></div>
+      </section>
+
+      <!-- Hourly -->
+      <section class="forecast-section">
+        <h2 class="section-title">Hourly Forecast</h2>
+        <div class="hourly-scroll"><div class="hourly-track" id="hourlyTrack"></div></div>
+      </section>
+
+      <!-- 7-Day -->
+      <section class="forecast-section">
+        <h2 class="section-title">7-Day Forecast</h2>
+        <div class="weekly-list glass" id="weeklyList"></div>
+      </section>
+
+    </main>
+
+    <!-- Language Picker overlay -->
+    <div class="lang-picker glass" id="langPicker" hidden>
+      <h3>Choose Language</h3>
+      <div class="lang-grid" id="langGrid"></div>
+      <button class="pill-btn" id="langClose" style="margin-top:12px">Close</button>
+    </div>
+
+  </div><!-- /app-shell -->
+
+  <script src="app.js"></script>
+</body>
+</html>
